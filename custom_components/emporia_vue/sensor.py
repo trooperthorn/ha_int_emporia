@@ -14,7 +14,7 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import UnitOfEnergy, UnitOfPower
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
@@ -22,6 +22,7 @@ from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.helpers.event import async_track_state_change_event
+from homeassistant.helpers.typing import Undefined
 
 from .const import (
     DOMAIN,
@@ -280,8 +281,8 @@ async def async_setup_entry(
     active_identifiers: set[tuple[str, str]] = set()
     for entity in all_entities:
         info = entity.device_info
-        if info and info.get("identifiers"):
-            active_identifiers.update(info["identifiers"])
+        if info is not None and info.identifiers is not Undefined:
+            active_identifiers.update(info.identifiers)
 
     device_registry = dr.async_get(hass)
 
@@ -916,6 +917,15 @@ class EmporiaEVChargeTimeNeededSensor(SensorEntity):
                     self.hass, [vehicle_soc_sensor], self._async_on_soc_update
                 )
             )
+
+    @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Keep the entity in place when its entity_id is renamed.
+
+        The only listener tracks the vehicle SoC sensor's entity_id, not this
+        entity's own, so nothing needs re-keying.
+        """
+        super().async_entity_id_changed(old_entity_id)
 
     async def _async_on_soc_update(self, event) -> None:
         """Handle vehicle SoC updates."""
