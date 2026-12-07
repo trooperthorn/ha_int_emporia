@@ -124,19 +124,17 @@ override; an unchanged one means a no-op.
 ## Running the tests
 
 The HA test harness imports `fcntl`, so the suite cannot run on native Windows.
-A ready venv exists in WSL at `~/emporiavenv` (Python 3.14, `homeassistant`
-2026.9.0, `pytest-homeassistant-custom-component` 0.13.362 — the versions CI
-asserts):
+Run it from a WSL venv with Python 3.14.2 or later and `requirements_test.txt`
+installed (`pytest-homeassistant` 2026.12.0, which pins `homeassistant`
+2026.12.0, the versions CI asserts):
 
 ```bash
 wsl -e bash -lc 'cd /mnt/c/Users/sean.LAB/repos/ha_int_emporia && \
   ~/emporiavenv/bin/python -m pytest tests/ -q'
 ```
 
-To rebuild it, follow the two-step install in
-[operations.md](operations.md#running-the-test-suite) — the order matters, and
-the resulting pip conflict warning about `homeassistant==2026.9.0b6` is
-expected.
+To build the venv, follow
+[operations.md](operations.md#running-the-test-suite-locally).
 
 ## Keeping the reference honest
 

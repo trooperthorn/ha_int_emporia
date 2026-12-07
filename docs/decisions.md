@@ -309,3 +309,27 @@ nothing to positively assert "genuine auth failure still means auth failure"
 if pyemvue's exception-swallowing behavior ever changes. This fork's
 `_is_cognito_not_authorized` check is that explicit, testable statement of
 the distinction.
+
+## 2026-12-07: tests run on core's `pytest-homeassistant`, floor 2026.12.0
+
+Core publishes `pytest-homeassistant` with each release
+(`packages/pytest-homeassistant` in core 2026.12.0). It pins
+`homeassistant==2026.12.0` and `pytest` exactly and registers its plugin
+through an entry point, so `requirements_test.txt` pins only it and pyemvue,
+CI installs in one step, and `tests/conftest.py` no longer imports a plugin
+or wraps `enable_custom_integrations`. The pytest settings follow the
+package's recommended ones (`asyncio_default_fixture_loop_scope = function`,
+`-p no:respx`, `pythonpath`, `testpaths`). CI asserts `homeassistant`
+2026.12.0 and Python 3.14.2 or later, core's own `REQUIRED_PYTHON_VER`
+(`homeassistant/const.py`). `hacs.json` moves its floor to 2026.12.0, the
+release the suite runs on. Dependabot groups `homeassistant` and
+`pytest-homeassistant`, because the harness only resolves with its own core.
+
+The Security workflow pins bandit 1.9.4: bandit 1.8.6 raised on every file
+under Python 3.14 and still exited 0, so the gate scanned nothing (its main
+branch log shows "Exception occurred when executing tests against" for each
+file).
+
+Rejected: keeping `pytest-homeassistant-custom-component`. It stopped at
+0.13.375 (core 2026.10.4), and the new harness's README says never to install
+the two together, because they supply overlapping fixtures.

@@ -2,34 +2,34 @@
 
 ## Running the test suite locally
 
-`pytest-homeassistant-custom-component` is extracted from a specific core
-release, sometimes a beta, and pulls that exact core version in as a
-dependency. Installing it in the same resolver pass as
-`requirements_test.txt` can produce a version conflict, because
-`requirements_test.txt` pins the stable `homeassistant` release. Install in
-two steps so the harness installs first and the stable pin re-resolves it
-afterward:
+`requirements_test.txt` pins `pytest-homeassistant`, the test harness core
+publishes with each release. It pins its `homeassistant` release and `pytest`
+exactly, so one install resolves everything, as CI does:
 
 ```bash
-pip install pytest-homeassistant-custom-component==0.13.362
 pip install -r requirements_test.txt
 python -m pytest tests/ -q
 ```
 
+`pytest-homeassistant` 2026.12.0 needs Python 3.14.2 or later.
+
 ## Windows development note
 
-`pytest-homeassistant-custom-component` imports `fcntl`, which is
-Unix-only. Run the test suite from WSL (or another Linux/macOS
-environment) on a Windows development machine; it cannot run under the
-native Windows Python.
+The harness imports `fcntl` through core, which is Unix-only. Run the test
+suite from WSL (or another Linux/macOS environment) on a Windows development
+machine; it cannot run under the native Windows Python.
 
-A ready venv exists at `~/emporiavenv` inside WSL, pinned to the versions CI
-asserts (Python 3.14, `homeassistant` 2026.9.0,
-`pytest-homeassistant-custom-component` 0.13.362):
+Build a Python 3.14 venv in WSL, install `requirements_test.txt` into it, and
+run the suite against the checkout:
 
 ```bash
+wsl -e bash -lc 'python3.14 -m venv ~/emporiavenv && ~/emporiavenv/bin/pip install -r /mnt/c/Users/sean.LAB/repos/ha_int_emporia/requirements_test.txt'
 wsl -e bash -lc 'cd /mnt/c/Users/sean.LAB/repos/ha_int_emporia && ~/emporiavenv/bin/python -m pytest tests/ -q'
 ```
+
+A venv built for the old harness (`pytest-homeassistant-custom-component`)
+must be rebuilt: the two harnesses supply overlapping fixtures and must not
+be installed together.
 
 ## Probing the Emporia cloud API
 
