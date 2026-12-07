@@ -333,3 +333,36 @@ file).
 Rejected: keeping `pytest-homeassistant-custom-component`. It stopped at
 0.13.375 (core 2026.10.4), and the new harness's README says never to install
 the two together, because they supply overlapping fixtures.
+
+## 2026-12-07: an unreachable Emporia cloud raises `UpdateFailedUnreachable`
+
+Core 2026.12 adds `UpdateFailedUnreachable`, a subclass of `UpdateFailed`
+for a device or service that cannot be reached; the coordinator logs its
+first failure once at INFO instead of ERROR (developer blog 2026-11-13; core
+`helpers/update_coordinator.py`). Both API paths now wrap errors through
+`wrap_update_error` in `coordinator.py`: `VueRuntimeData.update_sensors`
+(minute, day and month) and `VueDeviceStatusCoordinator`. The message and
+the Retry-After backoff are unchanged.
+
+Unreachable means no connection, a dropped connection or no reply in time:
+requests' `ConnectionError`, `Timeout` and `ChunkedEncodingError` (the
+Emporia API, through pyemvue), botocore's `ConnectionError`,
+`ConnectionClosedError` and `ReadTimeoutError` (Cognito token refresh,
+through pycognito and boto3), and the built-in `ConnectionError` and
+`TimeoutError`.
+
+Everything else stays `UpdateFailed` and logs at ERROR, because the cloud
+answered: an HTTP error status (`HTTPError`; pyemvue's usage call returns an
+empty result instead, which is the "No channels found" failure), a body that
+does not parse, a Cognito `ClientError`, and TLS failures, certificate
+verification included. requests and botocore both derive their `SSLError`
+from their connection errors, so the TLS check runs first, on the error and
+on its direct cause (requests raises its `ConnectionError` while handling
+the underlying error, without `from`). requests raises the same `SSLError`
+for a TLS failure after the handshake, so that case cannot be told apart and
+also stays at ERROR; erring toward the visible level is deliberate.
+
+The last-known-good window from the 2026-09-26 entry logs its opening line
+at INFO when the cloud could not be reached and at WARNING otherwise, so an
+internet outage no longer produces a warning before the entities go
+unavailable. The 2026-09-26 entry's two-lines-per-outage count is unchanged.
