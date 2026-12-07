@@ -1,10 +1,17 @@
 {
   "domain": "emporia_vue",
   "name": "Emporia Vue",
+  "categories": [
+    "energy.meters_monitoring",
+    "energy.ev_charging"
+  ],
   "codeowners": [
     "@trooperthorn"
   ],
   "config_flow": true,
+  "connectivity": [
+    "cloud"
+  ],
   "documentation": "https://github.com/trooperthorn/ha_int_emporia",
   "integration_type": "hub",
   "iot_class": "cloud_polling",

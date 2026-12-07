@@ -366,3 +366,36 @@ The last-known-good window from the 2026-09-26 entry logs its opening line
 at INFO when the cloud could not be reached and at WARNING otherwise, so an
 internet outage no longer produces a warning before the entities go
 unavailable. The 2026-09-26 entry's two-lines-per-outage count is unchanged.
+
+## 2026-12-07: Marketplace metadata and README
+
+The manifest lists `categories` and `connectivity` (developer blog
+2026-10-20 and 2026-12-03; values from core 2026.12.0
+`homeassistant/generated/integration_categories.json` and
+`integration_connectivity.json`):
+
+- `energy.meters_monitoring`: the Vue energy monitor, the integration's
+  primary product. Core's Sense integration uses the same value.
+- `energy.ev_charging`: the integration also controls Emporia EV chargers
+  (switch, charging-current number, charger status and the charge-time
+  sensor), which people browse for. Core's Lektrico, which also makes chargers
+  and meters, lists both subcategories.
+- `connectivity: cloud`: every call goes to Emporia's cloud API or to AWS
+  Cognito for sign-in; the integration has no discovery matchers and no
+  local, Bluetooth or serial path. The `vue_simulator@` login is a
+  developer test hook, not a way to reach devices.
+
+The README is this fork's own (it diverged from upstream with the EV, energy
+dashboard and blueprint sections), so its install section is wrapped in the
+`ha-marketplace:exclude` markers and gives the Marketplace path with the
+`marketplace_repository` My link. The HACS custom-repository steps are gone:
+the floor is 2026.12.0, and Home Assistant blocks the HACS custom
+integration from 2026.11. The removal step points at the Marketplace.
+
+The HACS action no longer ignores `license` off the default branch:
+`license` is not among the checks the Marketplace docs let a repository
+skip (`marketplace/reference/validation.md`), and the action passed it on
+the sweep's pull request branch without the ignore. There is no local
+`brand/icon.png`; the `brands` check passes through the images in the brands
+repository, which the same docs accept, so no ignore is needed. A local icon
+is artwork only the maintainer can supply.

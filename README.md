@@ -14,31 +14,21 @@ Data is pulled from the Emporia API using the [PyEmVue python module](https://gi
 
 ![ha_example](images/ha_example.png)
 
-## Installation with HACS
+<!-- ha-marketplace:exclude-start -->
+## Installation
 
-[![hacs_badge](https://img.shields.io/badge/HACS-Custom-orange.svg?style=for-the-badge)](https://github.com/custom-components/hacs)
+[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=trooperthorn&repository=ha_int_emporia&category=integration)
 
-The simplest way to install this integration is with the Home Assistant Community Store (HACS). This is not (yet) part of the default store and will need to be added as a custom repository.
+Install this integration through the Marketplace, which is built into Home Assistant from 2026.11 under **Settings** → **Marketplace**:
 
-Setting up a custom repository is done by:
-
-1. Go into HACS from the side bar.
-2. Click into Integrations.
-3. Click the 3-dot menu in the top right and select `Custom repositories`
-4. In the UI that opens, copy and paste `https://github.com/trooperthorn/ha_int_emporia` into the `Add custom repository URL` field.
-5. Set the category to `Integration`.
-6. Click the `Add` button.
-7. Select Emporia Vue from the list and press the download button.
-8. Further configuration is done within the Integrations configuration in Home Assistant. You may need to restart home assistant and clear your browser cache before it appears, try ctrl+shift+r if you don't see it in the configuration list.
-
-![hacs1](images/hacs1.PNG)
-![hacs2](images/hacs2.PNG)
-![hacs3](images/hacs3.PNG)
-![hacs4](images/hacs4.PNG)
+1. Select the badge above. It opens this repository in the Marketplace of your Home Assistant. This repository is not in the Marketplace catalog, so the Marketplace first offers to add it as a custom repository, which needs a GitHub connection.
+2. Install **Emporia Vue** and restart Home Assistant.
+3. Add the integration as described under [Configuration](#configuration).
 
 ## Manual Installation
 
-If you don't want to use HACS or just prefer manual installs, you can install this like any other custom component. Just merge the `custom_components` folder with the one in your Home Assistant config folder and you may need to manually install the PyEmVue library.
+If you prefer a manual install, you can install this like any other custom component. Just merge the `custom_components` folder with the one in your Home Assistant config folder and you may need to manually install the PyEmVue library.
+<!-- ha-marketplace:exclude-end -->
 
 ## Configuration
 
@@ -246,4 +236,4 @@ a live account and which are not.
 2. Find **Emporia Vue** and click the 3-dot menu, then **Delete**.
 3. This removes the config entry, all of its entities and devices, and unregisters the `emporia_vue.set_charger_current` action. It does not affect your Emporia account or hardware in any way — your Vue monitor keeps reporting to the Emporia app as normal.
 4. If you added `emporia_vue.set_charger_current` calls to any automations/scripts/blueprints, remove or update those separately; deleting the integration does not clean up references to it elsewhere in your configuration.
-5. If installed via HACS and you don't plan to reinstall, you can also remove it from HACS → Integrations → 3-dot menu → Remove.
+5. If you installed it through the Marketplace and don't plan to reinstall, uninstall it there too, under **Settings** → **Marketplace**.
