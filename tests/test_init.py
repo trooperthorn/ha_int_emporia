@@ -19,7 +19,7 @@ import requests
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD
 from homeassistant.core import HomeAssistant
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.emporia_vue import _is_cognito_not_authorized
 from custom_components.emporia_vue.const import DOMAIN

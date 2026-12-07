@@ -309,3 +309,93 @@ nothing to positively assert "genuine auth failure still means auth failure"
 if pyemvue's exception-swallowing behavior ever changes. This fork's
 `_is_cognito_not_authorized` check is that explicit, testable statement of
 the distinction.
+
+## 2026-12-07: tests run on core's `pytest-homeassistant`, floor 2026.12.0
+
+Core publishes `pytest-homeassistant` with each release
+(`packages/pytest-homeassistant` in core 2026.12.0). It pins
+`homeassistant==2026.12.0` and `pytest` exactly and registers its plugin
+through an entry point, so `requirements_test.txt` pins only it and pyemvue,
+CI installs in one step, and `tests/conftest.py` no longer imports a plugin
+or wraps `enable_custom_integrations`. The pytest settings follow the
+package's recommended ones (`asyncio_default_fixture_loop_scope = function`,
+`-p no:respx`, `pythonpath`, `testpaths`). CI asserts `homeassistant`
+2026.12.0 and Python 3.14.2 or later, core's own `REQUIRED_PYTHON_VER`
+(`homeassistant/const.py`). `hacs.json` moves its floor to 2026.12.0, the
+release the suite runs on. Dependabot groups `homeassistant` and
+`pytest-homeassistant`, because the harness only resolves with its own core.
+
+The Security workflow pins bandit 1.9.4: bandit 1.8.6 raised on every file
+under Python 3.14 and still exited 0, so the gate scanned nothing (its main
+branch log shows "Exception occurred when executing tests against" for each
+file).
+
+Rejected: keeping `pytest-homeassistant-custom-component`. It stopped at
+0.13.375 (core 2026.10.4), and the new harness's README says never to install
+the two together, because they supply overlapping fixtures.
+
+## 2026-12-07: an unreachable Emporia cloud raises `UpdateFailedUnreachable`
+
+Core 2026.12 adds `UpdateFailedUnreachable`, a subclass of `UpdateFailed`
+for a device or service that cannot be reached; the coordinator logs its
+first failure once at INFO instead of ERROR (developer blog 2026-11-13; core
+`helpers/update_coordinator.py`). Both API paths now wrap errors through
+`wrap_update_error` in `coordinator.py`: `VueRuntimeData.update_sensors`
+(minute, day and month) and `VueDeviceStatusCoordinator`. The message and
+the Retry-After backoff are unchanged.
+
+Unreachable means no connection, a dropped connection or no reply in time:
+requests' `ConnectionError`, `Timeout` and `ChunkedEncodingError` (the
+Emporia API, through pyemvue), botocore's `ConnectionError`,
+`ConnectionClosedError` and `ReadTimeoutError` (Cognito token refresh,
+through pycognito and boto3), and the built-in `ConnectionError` and
+`TimeoutError`.
+
+Everything else stays `UpdateFailed` and logs at ERROR, because the cloud
+answered: an HTTP error status (`HTTPError`; pyemvue's usage call returns an
+empty result instead, which is the "No channels found" failure), a body that
+does not parse, a Cognito `ClientError`, and TLS failures, certificate
+verification included. requests and botocore both derive their `SSLError`
+from their connection errors, so the TLS check runs first, on the error and
+on its direct cause (requests raises its `ConnectionError` while handling
+the underlying error, without `from`). requests raises the same `SSLError`
+for a TLS failure after the handshake, so that case cannot be told apart and
+also stays at ERROR; erring toward the visible level is deliberate.
+
+The last-known-good window from the 2026-09-26 entry logs its opening line
+at INFO when the cloud could not be reached and at WARNING otherwise, so an
+internet outage no longer produces a warning before the entities go
+unavailable. The 2026-09-26 entry's two-lines-per-outage count is unchanged.
+
+## 2026-12-07: Marketplace metadata and README
+
+The manifest lists `categories` and `connectivity` (developer blog
+2026-10-20 and 2026-12-03; values from core 2026.12.0
+`homeassistant/generated/integration_categories.json` and
+`integration_connectivity.json`):
+
+- `energy.meters_monitoring`: the Vue energy monitor, the integration's
+  primary product. Core's Sense integration uses the same value.
+- `energy.ev_charging`: the integration also controls Emporia EV chargers
+  (switch, charging-current number, charger status and the charge-time
+  sensor), which people browse for. Core's Lektrico, which also makes chargers
+  and meters, lists both subcategories.
+- `connectivity: cloud`: every call goes to Emporia's cloud API or to AWS
+  Cognito for sign-in; the integration has no discovery matchers and no
+  local, Bluetooth or serial path. The `vue_simulator@` login is a
+  developer test hook, not a way to reach devices.
+
+The README is this fork's own (it diverged from upstream with the EV, energy
+dashboard and blueprint sections), so its install section is wrapped in the
+`ha-marketplace:exclude` markers and gives the Marketplace path with the
+`marketplace_repository` My link. The HACS custom-repository steps are gone:
+the floor is 2026.12.0, and Home Assistant blocks the HACS custom
+integration from 2026.11. The removal step points at the Marketplace.
+
+The HACS action no longer ignores `license` off the default branch:
+`license` is not among the checks the Marketplace docs let a repository
+skip (`marketplace/reference/validation.md`), and the action passed it on
+the sweep's pull request branch without the ignore. There is no local
+`brand/icon.png`; the `brands` check passes through the images in the brands
+repository, which the same docs accept, so no ignore is needed. A local icon
+is artwork only the maintainer can supply.

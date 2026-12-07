@@ -13,7 +13,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.update_coordinator import UpdateFailed
+from homeassistant.helpers.update_coordinator import UpdateFailed, UpdateFailedUnreachable
 
 from custom_components.emporia_vue.coordinator import (
     VueDeviceStatusCoordinator,
@@ -102,5 +102,6 @@ async def test_device_status_coordinator_wraps_generic_errors_and_recovers(
     coordinator._degraded_since = datetime.now(UTC) - coordinator.lkg_grace - timedelta(
         seconds=1
     )
-    with pytest.raises(UpdateFailed):
+    # A network error means the cloud could not be reached (core 2026.12).
+    with pytest.raises(UpdateFailedUnreachable):
         await coordinator._async_update_data()

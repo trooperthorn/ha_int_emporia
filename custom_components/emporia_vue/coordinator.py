@@ -6,8 +6,10 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta, tzinfo
 import logging
+import ssl
 from typing import Any
 
+import botocore.exceptions
 import dateutil.relativedelta
 import dateutil.tz
 from pyemvue import PyEmVue
@@ -20,9 +22,14 @@ from pyemvue.device import (
     VueUsageDevice,
 )
 from pyemvue.enums import Scale
+import requests
 
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.helpers.update_coordinator import (
+    DataUpdateCoordinator,
+    UpdateFailed,
+    UpdateFailedUnreachable,
+)
 
 from .const import (
     MAINS_COMBINED_CHANNEL_NUM,
@@ -49,6 +56,53 @@ MINUTE_LKG_GRACE = timedelta(minutes=5)
 DEVICE_STATUS_LKG_GRACE = timedelta(minutes=5)
 DAY_LKG_GRACE = timedelta(minutes=30)
 MONTH_LKG_GRACE = timedelta(minutes=60)
+
+# The Emporia API or Cognito could not be reached: no connection, a dropped
+# connection, or no reply in time. pyemvue calls the API through requests
+# and refreshes tokens through boto3, so both libraries' errors appear here.
+# See docs/decisions.md.
+_UNREACHABLE_ERRORS: tuple[type[BaseException], ...] = (
+    requests.exceptions.ConnectionError,
+    requests.exceptions.Timeout,
+    requests.exceptions.ChunkedEncodingError,
+    botocore.exceptions.ConnectionError,
+    botocore.exceptions.ConnectionClosedError,
+    botocore.exceptions.ReadTimeoutError,
+    ConnectionError,
+    TimeoutError,
+)
+
+# TLS failures, certificate verification included: the host answered, so
+# these stay errors even though both libraries derive them from connection
+# errors.
+_TLS_ERRORS: tuple[type[BaseException], ...] = (
+    requests.exceptions.SSLError,
+    botocore.exceptions.SSLError,
+    ssl.SSLError,
+)
+
+
+def is_unreachable_error(err: BaseException) -> bool:
+    """Return True if err means the Emporia cloud could not be reached.
+
+    An HTTP error status, an unparseable reply, an auth failure or a TLS
+    failure means the service answered, so those return False. Only the
+    direct cause is checked for TLS: requests raises its ConnectionError
+    while handling the underlying error, without `from`.
+    """
+    cause = err.__cause__ if err.__cause__ is not None else err.__context__
+    if isinstance(err, _TLS_ERRORS) or isinstance(cause, _TLS_ERRORS):
+        return False
+    return isinstance(err, _UNREACHABLE_ERRORS)
+
+
+def wrap_update_error(err: BaseException) -> UpdateFailed:
+    """Wrap an API error for the coordinator, unreachable or not."""
+    failure = UpdateFailedUnreachable if is_unreachable_error(err) else UpdateFailed
+    return failure(
+        f"Error communicating with Emporia API: {err}",
+        retry_after=retry_after_seconds(err),
+    )
 
 
 @dataclass
@@ -114,15 +168,12 @@ class VueRuntimeData:
             return data
         except Exception as err:
             # Not logged at ERROR/WARNING here: the caller either serves
-            # bounded last-known-good data (and logs once at WARNING itself)
+            # bounded last-known-good data (and logs once itself)
             # or lets this propagate, in which case DataUpdateCoordinator
             # logs it once on the success->failure transition. Logging here
             # too would repeat on every failed cycle. See docs/decisions.md.
             _LOGGER.debug("Error communicating with Emporia API: %s", err, exc_info=True)
-            raise UpdateFailed(
-                f"Error communicating with Emporia API: {err}",
-                retry_after=retry_after_seconds(err),
-            ) from err
+            raise wrap_update_error(err) from err
 
     async def parse_flattened_usage_data(
         self,
@@ -668,10 +719,12 @@ class BoundedLastKnownGoodMixin:
     untouched by this mixin), while bounding how long "brief" is allowed to
     mean "indefinitely".
 
-    Only the initial transition into the degraded window is logged, at
-    WARNING. DataUpdateCoordinator itself already logs once (at ERROR) when
-    an eventual raised UpdateFailed flips `last_update_success` to False, and
-    once more (at INFO) on recovery -- see
+    Only the initial transition into the degraded window is logged: at INFO
+    when the Emporia cloud could not be reached (`UpdateFailedUnreachable`),
+    at WARNING otherwise. DataUpdateCoordinator itself already logs once when
+    an eventual raised UpdateFailed flips `last_update_success` to False (at
+    INFO for `UpdateFailedUnreachable`, at ERROR otherwise), and once more
+    (at INFO) on recovery -- see
     homeassistant.helpers.update_coordinator._async_refresh -- so no
     additional per-cycle logging is added here.
     """
@@ -696,7 +749,10 @@ class BoundedLastKnownGoodMixin:
         ):
             if self._degraded_since is None:
                 self._degraded_since = now
-                _LOGGER.warning(
+                _LOGGER.log(
+                    logging.INFO
+                    if isinstance(err, UpdateFailedUnreachable)
+                    else logging.WARNING,
                     "%s update failed; serving last-known-good data for up to"
                     " %s: %s",
                     self.name,
@@ -970,14 +1026,7 @@ class VueDeviceStatusCoordinator(
             # See the comment in VueRuntimeData.update_sensors: not logged
             # here to avoid repeating on every failed cycle.
             _LOGGER.debug("Error communicating with Emporia API: %s", err, exc_info=True)
-            wrapped = (
-                err
-                if isinstance(err, UpdateFailed)
-                else UpdateFailed(
-                    f"Error communicating with Emporia API: {err}",
-                    retry_after=retry_after_seconds(err),
-                )
-            )
+            wrapped = err if isinstance(err, UpdateFailed) else wrap_update_error(err)
             wrapped.__cause__ = err
             return self._serve_lkg_or_raise(wrapped)
         self._mark_lkg_success()

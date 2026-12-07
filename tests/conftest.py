@@ -1,11 +1,5 @@
-"""Shared fixtures for Emporia Vue tests."""
+"""Shared fixtures for Emporia Vue tests.
 
-import pytest
-
-pytest_plugins = "pytest_homeassistant_custom_component"
-
-
-@pytest.fixture(autouse=True)
-def auto_enable_custom_integrations(enable_custom_integrations):
-    """Enable custom integrations for every test in this suite."""
-    yield
+pytest-homeassistant registers its plugin through an entry point and enables
+custom integrations for every test, so this file needs no plugin import.
+"""

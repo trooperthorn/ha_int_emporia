@@ -1,6 +1,5 @@
 # Test-only dependencies for the Emporia Vue custom component.
 # Not required to run the integration itself — only to run `pytest`.
-# See docs/operations.md for the install order this file depends on.
-pytest==9.0.3
-homeassistant==2026.9.0
+# pytest-homeassistant pins its homeassistant release and pytest exactly.
+pytest-homeassistant==2026.12.0
 pyemvue==0.18.9
