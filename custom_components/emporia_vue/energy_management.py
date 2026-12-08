@@ -7,7 +7,7 @@ The raw entry comes from `GET /customers/devices/status` and looks like:
 
 ```json
 {
-  "loadGid": 225125,
+  "loadGid": 200001,
   "schedulesEnabled": false,
   "nextScheduledEventText": null,
   "peakDemandEnabled": false,

@@ -26,7 +26,7 @@ PyEmVue parses out of the response and discards:
 ```json
 "loads": [
   {
-    "loadGid": 225125,
+    "loadGid": 200001,
     "schedulesEnabled": false,
     "nextScheduledEventText": null,
     "peakDemandEnabled": false,
@@ -239,8 +239,8 @@ V-live.
 
 ```json
 {
-  "deviceGid": 371548,
-  "loadGid": 225125,
+  "deviceGid": 100001,
+  "loadGid": 200001,
   "message": "Charging",
   "status": "Charging",
   "icon": "CarConnected",
@@ -348,7 +348,7 @@ V-live.
   "overridden_energy_managements": [],
   "next_scheduled_event": null,
   "connected": true, "offline_since": null,
-  "device_id": "D…", "device_gid": 371548, "load_gid": 225125,
+  "device_id": "D…", "device_gid": 100001, "load_gid": 200001,
   "charger_status": "CHARGING",
   "charging_rate": 35,
   "max_charging_rate": 40,
@@ -467,18 +467,18 @@ V-live, with `loadGid`. This is PowerSmart's configuration on the legacy host.
 {
   "advertisement": "None",
   "appLoadManagementResponse": {
-    "loadGid": 225125,
+    "loadGid": 200001,
     "evseUpgradedToLoadManagement": false,
     "evseSupportsLoadManagement": true,
     "minimumFirmware": 441,
     "maxChargingRate": 40,
     "breakerPIN": "…",
     "monitors": [
-      { "monitorGid": 42441, "monitorName": "…", "panelLimitAmps": null,
+      { "monitorGid": 300001, "monitorName": "…", "panelLimitAmps": null,
         "loadManagementEnabled": false, "reservedAmps": null,
         "controllingDifferentLoad": false }
     ],
-    "selectedMonitorGid": 42441
+    "selectedMonitorGid": 300001
   }
 }
 ```

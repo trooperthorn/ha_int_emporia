@@ -1,7 +1,9 @@
 """Tests for interpreting Emporia's `loads[]` energy-management state.
 
-The sample payloads here are real, captured on 2026-09-20 and recorded in
-docs/api-reference.md.
+The sample payloads here are the ones captured on 2026-09-20 and recorded in
+docs/api-reference.md. The load gid is a synthetic value rather than the
+captured one, because a real gid identifies a customer's device in Emporia's
+cloud and this repository is public.
 """
 
 import pytest
@@ -19,7 +21,7 @@ from custom_components.emporia_vue.energy_management import (
 
 # Captured while Excess Solar was driving the charger.
 EXCESS_SOLAR = {
-    "loadGid": 225125,
+    "loadGid": 200001,
     "schedulesEnabled": False,
     "nextScheduledEventText": None,
     "peakDemandEnabled": False,
@@ -105,7 +107,7 @@ def test_attributes_expose_the_override_window_verbatim() -> None:
     attrs = attributes(OVERRIDDEN)
     assert attrs["overridden"] is True
     assert "Overridden from 11:40 am to 2:40 pm." in attrs["status_text"]
-    assert attrs["load_gid"] == 225125
+    assert attrs["load_gid"] == 200001
     assert attrs["excess_solar_enabled"] is True
 
 
