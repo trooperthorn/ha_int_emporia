@@ -17,6 +17,19 @@ Last verified: 2026-09-20, against a live account with two Vue 2 monitors and
 one Classic EV charger, using [`scripts/api_probe.py`](../scripts/api_probe.py).
 App version 5.1.0 (versionCode 11308), PyEmVue 0.18.9, `emporia-mcp` 0.2.1.
 
+The identifiers in the examples below are synthetic, not the captured values.
+Device, load and monitor gids (device gid `100001`, load gid `200001`, monitor
+gid `300001`), charging-session IDs, the account time zone and the
+billing-cycle day were replaced with placeholders, each used consistently so
+the same device carries the same gid in every example. Serials keep only their
+device-type prefix (for example `D…`), and names and PINs are elided as `…`.
+
+Scrub probe output the same way before any of it is committed here.
+`scripts/api_probe.py` redacts personal fields, but it deliberately keeps gids
+and serials, because diffing two captures needs stable identifiers, and it
+leaves charging-session IDs alone as well. A raw capture therefore still
+identifies the account and its devices.
+
 ## The headline finding
 
 `GET /customers/devices/status` — the **legacy** endpoint this integration
@@ -26,7 +39,7 @@ PyEmVue parses out of the response and discards:
 ```json
 "loads": [
   {
-    "loadGid": 225125,
+    "loadGid": 200001,
     "schedulesEnabled": false,
     "nextScheduledEventText": null,
     "peakDemandEnabled": false,
@@ -239,8 +252,8 @@ V-live.
 
 ```json
 {
-  "deviceGid": 371548,
-  "loadGid": 225125,
+  "deviceGid": 100001,
+  "loadGid": 200001,
   "message": "Charging",
   "status": "Charging",
   "icon": "CarConnected",
@@ -303,7 +316,7 @@ V-live. Params `device_ids` (comma-joined), `start`, `end`.
     "device_id": "D…", "category": "EVSE", "name": "…",
     "device_description": null, "connected": true,
     "connected_changed_time": "2026-09-15T18:29:39.486Z",
-    "time_zone": "America/Chicago", "billing_cycle_start_day": 13,
+    "time_zone": "Area/Location", "billing_cycle_start_day": 1,
     "firmware": "EVCharger-812",
     "parent_device_id": "A…", "parent_channel_num": 10,
     "excess_solar_configured": true,
@@ -348,7 +361,7 @@ V-live.
   "overridden_energy_managements": [],
   "next_scheduled_event": null,
   "connected": true, "offline_since": null,
-  "device_id": "D…", "device_gid": 371548, "load_gid": 225125,
+  "device_id": "D…", "device_gid": 100001, "load_gid": 200001,
   "charger_status": "CHARGING",
   "charging_rate": 35,
   "max_charging_rate": 40,
@@ -422,11 +435,11 @@ V-live, and **richer than Emporia's own MCP TypeScript types**, which omit
   "success": [{
     "device_id": "D…",
     "sessions": [{
-      "session_id": "NDEzMDQ5MTE=",
+      "session_id": "NTAwMDAx",
       "plug_in": "2026-09-13T17:21:02Z",
       "plug_out": "2026-09-14T12:04:44Z",
       "sessions": [{
-        "session_id": "ODQ0NTQ4NDY=",
+        "session_id": "NTAwMDAy",
         "interval": { "start": "…", "end": "…" },
         "energy_kwhs": 1.7912786745352551,
         "start_reason": "ExcessSolar",
@@ -467,18 +480,18 @@ V-live, with `loadGid`. This is PowerSmart's configuration on the legacy host.
 {
   "advertisement": "None",
   "appLoadManagementResponse": {
-    "loadGid": 225125,
+    "loadGid": 200001,
     "evseUpgradedToLoadManagement": false,
     "evseSupportsLoadManagement": true,
     "minimumFirmware": 441,
     "maxChargingRate": 40,
     "breakerPIN": "…",
     "monitors": [
-      { "monitorGid": 42441, "monitorName": "…", "panelLimitAmps": null,
+      { "monitorGid": 300001, "monitorName": "…", "panelLimitAmps": null,
         "loadManagementEnabled": false, "reservedAmps": null,
         "controllingDifferentLoad": false }
     ],
-    "selectedMonitorGid": 42441
+    "selectedMonitorGid": 300001
   }
 }
 ```
@@ -762,10 +775,10 @@ now captured (see [Writes](#writes)). What remains is listed under
   integration never calls it, so this is latent rather than live.
 - **`/v1/customers/ev-charging-report` echoes its interval shifted by the
   account timezone.** A window requested as `2026-09-13T16:36:34Z` came back as
-  `2026-09-13T21:36:34Z` — exactly the `America/Chicago` offset. It appears to
-  read the timestamp as local and re-serialize it as UTC. Send times in the
-  account's timezone, and do not trust the echoed interval as confirmation of
-  what was asked for.
+  `2026-09-13T21:36:34Z`, exactly the account time zone's offset from UTC. It
+  appears to read the timestamp as local and re-serialize it as UTC. Send times
+  in the account's timezone, and do not trust the echoed interval as
+  confirmation of what was asked for.
 
 ## Reproducing this
 

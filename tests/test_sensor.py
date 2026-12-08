@@ -4,7 +4,7 @@ These don't touch the network or a running HA instance. They cover:
 
 - `_map_charger_state`: the charger status/IEC-code mapping, including every
   (icon_name, message, icon_label) combination Emporia was observed sending
-  on the garage EV charger's live payload between 2026-09-12 and 2026-09-26.
+  in a live EV charger's payload between 2026-09-12 and 2026-09-26.
 - `_car_accepting_charge`: the "car at its own limit/timer" attribute.
 - `_device_is_true_mains_panel`: the guard that keeps Balance/Grid
   Import-Export sensors from being synthesized for EV chargers, Smart
@@ -25,11 +25,10 @@ from custom_components.emporia_vue.sensor import (
     _map_charger_state,
 )
 
-# Live combos observed on device_gid 371548 (garage EV charger),
-# 2026-09-12..26: (icon_name, message, icon_label, status) -> expected
-# (state, iec_code). The two rows marked WAS BUGGY used to come back
-# "Disconnected" under the old message-only heuristic even with a car
-# plugged in.
+# Live combos observed on an EV charger, 2026-09-12..26:
+# (icon_name, message, icon_label, status) -> expected (state, iec_code).
+# The two rows marked WAS BUGGY used to come back "Disconnected" under the
+# old message-only heuristic even with a car plugged in.
 LIVE_CHARGER_COMBOS = [
     pytest.param("CarConnected", "Charging", "On", "Charging", "Charging", "C", id="charging"),
     pytest.param("CarConnected", "Connected to EV", "Paused", "Standby", "Connected", "B", id="connected_paused"),
@@ -131,13 +130,13 @@ def _make_device(device_gid, channel_nums, ev_charger=None, outlet=None) -> VueD
 
 def test_true_mains_panel_with_branch_circuits_qualifies():
     """A real Vue panel (combined channel plus real branch circuits) qualifies."""
-    device = _make_device(42441, ["1,2,3", "4", "5", "6"])
+    device = _make_device(300001, ["1,2,3", "4", "5", "6"])
     assert _device_is_true_mains_panel(device) is True
 
 
 def test_true_mains_panel_bare_combined_channel_only_does_not_qualify():
     """A single-CT monitor (e.g. dedicated solar meter) reporting only '1,2,3' is excluded."""
-    device = _make_device(168944, ["1,2,3"])
+    device = _make_device(300002, ["1,2,3"])
     assert _device_is_true_mains_panel(device) is False
 
 
@@ -148,13 +147,12 @@ def test_true_mains_panel_missing_combined_channel_does_not_qualify():
 
 
 def test_ev_charger_reporting_only_combined_channel_is_excluded():
-    """The garage EV charger (device_gid 371548) reports only '1,2,3' and has
-    device.ev_charger set; it must never qualify for Balance/Grid synthesis,
-    even though the bare-channel shape alone wouldn't have qualified it
-    anyway. This pins the explicit ev_charger exclusion, not just the
-    channel-shape side effect.
+    """An EV charger reports only '1,2,3' and has device.ev_charger set; it
+    must never qualify for Balance/Grid synthesis, even though the
+    bare-channel shape alone wouldn't have qualified it anyway. This pins the
+    explicit ev_charger exclusion, not just the channel-shape side effect.
     """
-    device = _make_device(371548, ["1,2,3"], ev_charger=ChargerDevice(gid=371548))
+    device = _make_device(100001, ["1,2,3"], ev_charger=ChargerDevice(gid=100001))
     assert _device_is_true_mains_panel(device) is False
 
 
@@ -164,9 +162,9 @@ def test_ev_charger_with_extra_channels_is_still_excluded():
     takes priority over the channel-shape check.
     """
     device = _make_device(
-        371548,
+        100001,
         ["1,2,3", "MainsFromGrid", "MainsToGrid"],
-        ev_charger=ChargerDevice(gid=371548),
+        ev_charger=ChargerDevice(gid=100001),
     )
     assert _device_is_true_mains_panel(device) is False
 
