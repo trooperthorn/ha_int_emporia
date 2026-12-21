@@ -2,4 +2,6 @@
 # Not required to run the integration itself — only to run `pytest`.
 # pytest-homeassistant pins its homeassistant release and pytest exactly.
 pytest-homeassistant==2026.12.0
+# habluetooth 10 removed recover_adapter, which the harness patches in every test.
+habluetooth==9.0.0
 pyemvue==0.18.9
